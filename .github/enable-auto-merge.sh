@@ -13,4 +13,16 @@ if ! jq -e '
   exit 1
 fi
 
-gh pr merge --auto --squash "$PR_URL"
+if gh pr merge --auto --squash "$PR_URL"; then
+  exit 0
+fi
+
+state=$(gh pr view "$PR_URL" --json mergeStateStatus --jq '.mergeStateStatus')
+case "$state" in
+CLEAN | UNSTABLE | HAS_HOOKS)
+  gh pr merge --squash "$PR_URL"
+  ;;
+*)
+  exit 1
+  ;;
+esac
